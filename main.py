@@ -1,4 +1,4 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Query
 from pydantic import BaseModel
 from datetime import datetime, timedelta, timezone
 import sqlite3
@@ -36,6 +36,7 @@ class Reading(BaseModel):
 def read_root():
     return{"message": "Coffee Sensor API is running"}
 
+#Create
 @app.post("/readings")
 def create_reading(reading: Reading):
     record = reading.model_dump()
@@ -59,3 +60,16 @@ def create_reading(reading: Reading):
     conn.close()
 
     return {"message": "Reading saved", "data": record}
+
+#Read
+@app.get("/readings")
+def list_readings(limit: int = Query(10, ge=1, le=100)):
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    rows = conn.execute(
+        "SELECT * FROM readings ORDER BY id DESC LIMIT ?",
+        (limit,),
+    ).fetchall()
+    conn.close()
+
+    return [dict(row) for row in rows]
